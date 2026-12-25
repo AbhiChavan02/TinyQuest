@@ -6,6 +6,8 @@ interface ChallengeCardProps {
   onEdit: (challenge: Challenge) => void
   onDelete: (id: string) => void | Promise<void>
   onView?: () => void
+  onProgressUpdate: (challenge: Challenge, progress: number) => void
+  updating?: boolean
 }
 
 function ChallengeCard({
@@ -13,8 +15,10 @@ function ChallengeCard({
   onEdit,
   onDelete,
   onView,
+  onProgressUpdate,
+  updating = false,
 }: ChallengeCardProps) {
-  const progress = challenge.progress ?? 0
+  const progress = Math.min(100, Math.max(0, challenge.progress ?? 0))
 
   const status =
     progress === 100
@@ -36,6 +40,13 @@ function ChallengeCard({
       : progress >= 50
         ? 'bg-purple-500'
         : 'bg-blue-500'
+
+  const changeProgress = (amount: number) => {
+    const nextProgress = Math.min(100, Math.max(0, progress + amount))
+    if (nextProgress !== progress) {
+      onProgressUpdate(challenge, nextProgress)
+    }
+  }
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
@@ -63,7 +74,7 @@ function ChallengeCard({
       </p>
 
       {/* Progress */}
-      <div className="mb-5">
+      <div className="mb-4">
         <div className="mb-2 flex justify-between text-sm">
           <span className="font-medium text-slate-700 dark:text-slate-300">
             Progress
@@ -89,6 +100,42 @@ function ChallengeCard({
         </div>
       </div>
 
+      {/* Quick Progress Controls */}
+      <div className="mb-5 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          Update Progress
+        </p>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={updating || progress === 0}
+            onClick={() => changeProgress(-10)}
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+          >
+            −10%
+          </button>
+
+          <button
+            type="button"
+            disabled={updating || progress === 100}
+            onClick={() => changeProgress(10)}
+            className="rounded-lg bg-purple-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            +10%
+          </button>
+
+          <button
+            type="button"
+            disabled={updating || progress === 100}
+            onClick={() => changeProgress(100 - progress)}
+            className="rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {updating ? 'Saving...' : 'Complete'}
+          </button>
+        </div>
+      </div>
+
       {/* Actions */}
       <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
         {onView && (
@@ -111,8 +158,9 @@ function ChallengeCard({
 
         <button
           type="button"
+          disabled={updating}
           onClick={() => void onDelete(challenge.id)}
-          className="rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-900/20"
+          className="rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-40 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-900/20"
         >
           Delete
         </button>

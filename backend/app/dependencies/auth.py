@@ -18,13 +18,13 @@ bearer_scheme = HTTPBearer()
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ) -> User:
 
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"}
+        detail="Invalid or expired authentication session. Please log in again.",
+        headers={"WWW-Authenticate": "Bearer"},
     )
 
     try:
@@ -39,7 +39,21 @@ def get_current_user(
 
         user_uuid = UUID(user_id)
 
-    except (jwt.InvalidTokenError, ValueError, TypeError):
+        # Extract token version
+        token_version = payload.get("token_version")
+
+        if (
+            isinstance(token_version, bool)
+            or not isinstance(token_version, int)
+        ):
+            raise credentials_exception
+
+    except (
+        jwt.InvalidTokenError,
+        ValueError,
+        TypeError,
+        AttributeError,
+    ):
         raise credentials_exception
 
     # Find authenticated user
@@ -48,6 +62,10 @@ def get_current_user(
     ).first()
 
     if user is None:
+        raise credentials_exception
+
+    # Validate JWT token version
+    if user.token_version != token_version:
         raise credentials_exception
 
     return user

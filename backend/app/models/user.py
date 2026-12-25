@@ -2,7 +2,7 @@
 import uuid
 
 from datetime import datetime
-from sqlalchemy import String, DateTime, func, text
+from sqlalchemy import String, DateTime, Integer, func, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -33,6 +33,14 @@ class User(Base):
     hashed_password: Mapped[str] = mapped_column(
         String(255),
         nullable=False
+    )
+
+    # Used to invalidate previously issued JWT sessions
+    token_version: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0"
     )
 
     created_at: Mapped[datetime] = mapped_column(

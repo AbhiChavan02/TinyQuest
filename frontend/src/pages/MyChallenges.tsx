@@ -11,6 +11,7 @@ import EditChallenge from '../components/EditChallenge'
 import {
   getChallenges,
   deleteChallenge,
+  updateChallenge,
 } from '../services/api'
 
 import type { Challenge } from '../types/challenge'
@@ -21,6 +22,7 @@ function MyChallenges() {
   const [challenges, setChallenges] = useState<Challenge[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [updatingId, setUpdatingId] = useState<string | null>(null)
 
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [editingChallenge, setEditingChallenge] =
@@ -47,6 +49,37 @@ function MyChallenges() {
   useEffect(() => {
     void fetchChallenges()
   }, [fetchChallenges])
+
+  // Update challenge progress
+  const handleProgressUpdate = async (
+    challenge: Challenge,
+    progress: number,
+  ) => {
+    if (updatingId) return
+
+    try {
+      setUpdatingId(challenge.id)
+      setError('')
+
+      const updatedChallenge = await updateChallenge(challenge.id, {
+        title: challenge.title,
+        description: challenge.description,
+        duration: challenge.duration,
+        progress,
+      })
+
+      setChallenges((current) =>
+        current.map((item) =>
+          item.id === challenge.id ? updatedChallenge : item,
+        ),
+      )
+    } catch (err) {
+      console.error('Failed to update progress:', err)
+      setError('Unable to update challenge progress. Please try again.')
+    } finally {
+      setUpdatingId(null)
+    }
+  }
 
   const handleDelete = async (id: string) => {
     const confirmed = window.confirm(
@@ -184,6 +217,8 @@ function MyChallenges() {
                     challenge={challenge}
                     onEdit={setEditingChallenge}
                     onDelete={handleDelete}
+                    onProgressUpdate={handleProgressUpdate}
+                    updating={updatingId === challenge.id}
                     onView={() =>
                       navigate(`/challenges/${challenge.id}`)
                     }
